@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A Torre que Lembra</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d1420;color:#f3ead7;font:17px/1.5 Georgia,serif}
+main{max-width:820px;margin:auto;padding:10px}
+canvas{width:100%;display:block;border-radius:8px}
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:10px 0;font-size:15px}
+.bar{height:12px;background:#26334a;border-radius:6px;overflow:hidden;margin:3px 0}
+.bar i{display:block;height:100%;transition:width .35s}
+#txt{min-height:84px;margin:8px 0;white-space:pre-line}#txt b{color:#ffc861}
+#ops{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+button{font:inherit;text-align:left;color:inherit;background:#1d2a40;border:1px solid #47597a;border-radius:8px;padding:9px 12px;cursor:pointer;min-height:48px}
+button:hover:enabled,button:focus-visible{border-color:#ffc861;outline:none;background:#283a58}
+button:disabled{opacity:.42;cursor:default}small{display:block;color:#b3c0d6;font-size:14px}
+#int{color:#ffa98f}[hidden]{display:none!important}
+</style></head><body><main>
+<canvas id="cv" width="820" height="340" role="img" aria-label="Cena do jogo"></canvas>
+<div class="hud"><div id="hj"></div><div id="hi"></div></div>
+<div id="txt" aria-live="polite"></div><div id="ops"></div></main>
+<script>
+'use strict';
+/* ===== 1. DADOS: conteúdo novo entra aqui, sem mexer na lógica ===== */
+const HAB={
+ atacar:{n:'Ataque',d:'Dano normal, +2 energia',m:1,ganho:2,cor:'#fff'},
+ pesado:{n:'Golpe Pesado',d:'Dano alto, fura defesa',m:1.8,custo:4,fura:1,cor:'#ff9d5c'},
+ escudo:{n:'Luz Protetora',d:'Cura 30% e bloqueia metade',custo:3,cd:3,cura:.3,bloq:1,cor:'#7fe3a1'},
+ raio:{n:'Raio da Lanterna',d:'Dano enorme, crítico fácil',m:2.7,custo:8,cd:4,crit:.25,cor:'#ffd65c'},
+ defender:{n:'Defender',d:'Bloqueia metade, +4 energia',ganho:4,bloq:1,cor:'#8ab8ff'}};
+const MELH={
+ fio:{n:'Fio Afiado',d:'+4 de ataque',f:p=>p.atk+=4},
+ pele:{n:'Manto de Musgo',d:'+20 de vida e +2 de defesa',f:p=>{p.mhp+=20;p.def+=2}},
+ olho:{n:'Olho de Coruja',d:'+12% de crítico',f:p=>p.crit+=.12},
+ pe:{n:'Pés de Vento',d:'+10% de esquiva',f:p=>p.esq+=.1},
+ oleo:{n:'Óleo Raro',d:'+6 de energia máxima',f:p=>p.men+=6}};
+// golpe: [nome, multiplicador, tipo]; tipo: carga = prepara, cura, copia = usa a habilidade favorita do jogador
+const INI={
+ raposa:{n:'Raposa de Vidro',hp:42,atk:12,def:3,xp:22,cor:'#7fe0e6',forma:'fera',g:[['Mordida',1],['Estilhaço',1.3]]},
+ traca:{n:'Traça de Tinta',hp:62,atk:16,def:5,xp:42,cor:'#b79bff',forma:'asa',g:[['Pó de tinta',1],['Beber palavras',.18,'cura'],['Rasante',1.4]]},
+ sino:{n:'Dona Badalo, a Guardiã',hp:125,atk:19,def:7,xp:65,cor:'#e8b04a',forma:'sino',boss:1,
+  fala:'Silêncio na biblioteca! Conte comigo: um, dois... e no TRÊS, abaixe a cabeça.',g:[['Repique',.9],['Inspira fundo...',0,'carga'],['BADALADA',2.7]]},
+ armadura:{n:'Armadura sem Dono',hp:105,atk:24,def:11,xp:85,cor:'#9fb0c8',forma:'torre',g:[['Corte',1],['Ergue a lâmina...',0,'carga'],['Corte duplo',2]]},
+ eco:{n:'O Eco',hp:255,atk:27,def:10,xp:0,cor:'#ff6f91',forma:'eco',boss:1,eco:1,
+  fala:'Eu vi cada golpe seu, andar por andar. Você treinou para me vencer. Eu treinei com você.',g:[['Reflexo',1],['Memória roubada',1,'copia'],['Junta as sombras...',0,'carga'],['Tudo o que você foi',2.2]]}};
+const HIST={
+ ini:{c:0,q:'Você',t:'A Torre apareceu ontem no meio da vila. Hoje, ninguém lembra o nome da própria rua. Sua irmã Lia subiu para descobrir o motivo e deixou só uma lanterna na porta.',o:[['Acender a lanterna e subir','jardim']]},
+ jardim:{c:0,q:'Jardim de Vidro',t:'As flores tilintam quando você passa. Uma raposa transparente está presa em um espinheiro e rosna.',o:[['Soltar a raposa','solta',p=>p.raposa=1],['Avançar de lanterna em punho','l1']]},
+ solta:{c:0,q:'Raposa',t:'Ela se solta e, por puro susto, ataca. "Desculpa! É o costume!"',o:[['Lutar','l1']]},
+ l1:{luta:'raposa',v:'pos1'},
+ pos1:{c:0,q:'Raposa',t:p=>p.raposa?'"Você me soltou e nem guardou rancor. Fico te devendo uma. Eu lembro das coisas boas, a Torre só copia o resto."':'A raposa some entre as flores, mancando. "A Torre viu isso", ela diz. "Ela vê tudo o que você repete."',o:[['Subir a escada','bib']]},
+ bib:{c:1,q:'Biblioteca Afogada',t:'Os livros flutuam na água até o teto. Um deles traz a letra de Lia: "Ela aprende com a gente. Não fique previsível."',o:[['Ler até o fim (+3 de defesa)','l2',p=>p.def+=3],['Arrancar a página e queimar na lanterna (+3 de ataque)','l2',p=>p.atk+=3]]},
+ l2:{luta:'traca',v:'pos2'},
+ pos2:{c:1,q:'Dona Badalo',t:'Um sino com braços bloqueia a escada. "Horário de visita encerrado. Sua irmã também não devolveu o livro."',o:[['"Eu pago a multa."','l3'],['"Então toca aí, quero ver."','l3']]},
+ l3:{luta:'sino',v:'pos3'},
+ pos3:{c:1,q:'Dona Badalo',t:'"Está bem, pode subir. Um conselho: lá em cima, a única arma que ela não copia é aquilo que você aceita perder."',o:[['Seguir para o topo','coroa']]},
+ coroa:{c:2,q:'Coroa da Torre',t:'O vento traz vozes da vila inteira. Uma armadura vazia guarda a última porta, usando o cachecol de Lia.',o:[['Pegar o cachecol de volta','l4']]},
+ l4:{luta:'armadura',v:'pre'},
+ pre:{c:2,q:'Lia',t:p=>'Lia está sentada no trono, meio transparente. Atrás dela, algo com o seu rosto se levanta.\n"Ele sabe que você adora usar '+HAB[fav()].n+'", ela avisa. "Faça outra coisa!"'+(p.raposa?'\nA raposa de vidro surge e lambe suas feridas: +25 de vida máxima.':''),o:[['Encarar o Eco','l5',p=>{if(p.raposa)p.mhp+=25;p.hp=p.mhp}]]},
+ l5:{luta:'eco',v:'fim'},
+ fim:{c:2,q:'O Eco',t:'O Eco cai de joelhos. "Se eu sumir, somem as lembranças que guardei. Se eu ficar, alguém precisa me ensinar algo melhor."',o:[['Quebrar a Torre e devolver tudo','f1'],['Estender a mão ao Eco','f2']]},
+ f1:{c:0,q:'Fim: Amanhecer',t:p=>'A Torre se desfaz em chuva morna. As ruas recuperam os nomes, e Lia, a cor.'+(p.selo?'\nSó '+HAB[p.selo].n+' não voltou às suas mãos. Você aprende de novo, desta vez com ela.':'')+placar(p),o:[['Jogar de novo','novo']]},
+ f2:{c:0,q:'Fim: O Terceiro Irmão',t:p=>'O Eco segura sua mão e, pela primeira vez, faz um gesto que não copiou de ninguém: sorri. A Torre vira a escola da vila.'+(p.selo?'\nEle devolve '+HAB[p.selo].n+' a você. "Guardei direitinho."':'')+placar(p),o:[['Jogar de novo','novo']]}};
+const CEU=[['#17434f','#e8a86b'],['#142a52','#3f7f9c'],['#2a1840','#c2506b']];
+
+/* ===== 2. ESTADO ===== */
+const $=i=>document.getElementById(i),R=Math.random,esp=ms=>new Promise(r=>setTimeout(r,ms*VEL));
+let VEL=1,P,E=null,cena=0,ocupado=false,destino;
+const novo=()=>({lv:1,xp:0,hp:62,mhp:62,en:12,men:12,atk:13,def:5,crit:.12,esq:.08,uso:{},cd:{},melh:[],turnos:0,quedas:0});
+const fav=()=>Object.keys(HAB).filter(k=>k!==P.selo).sort((a,b)=>(P.uso[b]||0)-(P.uso[a]||0))[0];
+const placar=p=>`\n\nNível ${p.lv}, ${p.turnos} turnos, ${p.quedas} quedas. Melhorias: ${p.melh.map(k=>MELH[k].n).join(', ')}.`;
+
+/* ===== 3. NARRATIVA ===== */
+function ir(id){
+ if(id==='novo'){P=novo();id='ini'}
+ const n=HIST[id];if(n.luta)return lutar(n.luta,n.v);
+ E=null;cena=n.c;hud();dizer(n.q,typeof n.t==='function'?n.t(P):n.t);
+ menu(n.o.map(([t,v,f])=>({t,f:()=>{f&&f(P);ir(v)}})));
+}
+function dizer(q,t){$('txt').innerHTML=(q?`<b>${q}</b>\n`:'')+t}
+function menu(l){$('ops').replaceChildren(...l.map((o,i)=>{const b=document.createElement('button');
+ b.innerHTML=`${i+1}. ${o.t}${o.d?`<small>${o.d}</small>`:''}`;b.disabled=!!o.off;b.onclick=o.f;return b}))}
+addEventListener('keydown',e=>{const b=$('ops').children[+e.key-1];if(b&&!e.repeat)b.click()});
+
+/* ===== 4. COMBATE ===== */
+async function lutar(id,v){
+ destino=v;const d=INI[id];E={...d,id,mhp:d.hp,i:0,fase:1};P.cd={};P.selo=null;P.en=P.men;ocupado=false;P.ini={hp:P.hp,uso:{...P.uso}};
+ hud();dizer(E.n,E.fala||'Bloqueia o caminho!');som(E.boss?90:180,.4);turno();
+}
+function turno(){
+ ocupado=false;hud();
+ const l=Object.entries(HAB).map(([k,h])=>({t:h.n,off:k===P.selo||(h.custo||0)>P.en||P.cd[k]>0,
+  d:k===P.selo?'Esquecido':h.d+(h.custo?`. Custa ${h.custo}`:'')+(P.cd[k]>0?`. Recarga: ${P.cd[k]}`:''),f:()=>agir(k)}));
+ if(E.eco&&E.fase===2&&!P.selo)l.push({t:'ESQUECER',d:`Abre mão de ${HAB[fav()].n}: arranca 25% da vida do Eco e o atordoa`,f:esquecer});
+ menu(l);
+}
+function golpe(de,para,m,o={}){
+ if(R()<(para.esq??.06)){flut(para,'Esquivou','#9fd0ff');som(700,.08);return 'esquivou'}
+ const c=R()<(de.crit??.1)+(o.crit||0);
+ let d=de.atk*m*(.9+R()*.2)*(c?1.6:1)-para.def*(o.fura?.2:.6);
+ if(para.bloq)d*=.5;if(o.res)d*=.4;d=Math.max(1,Math.round(d));
+ para.hp=Math.max(0,para.hp-d);flut(para,(c?'CRÍTICO ':'')+d,c?'#ffd65c':'#ff9a8a');faisca(para,o.cor||'#fff',c?34:16);tremor=c?14:6;som(c?110:160,.18,'square');
+ return `${d} de dano${c?', crítico!':''}`;
+}
+async function agir(k){
+ if(ocupado)return;ocupado=true;travar();const h=HAB[k],res=E.eco&&fav()===k&&P.uso[k]>0;
+ P.turnos++;P.bloq=!!h.bloq;P.en=Math.min(P.men,P.en-(h.custo||0)+(h.ganho||0));
+ for(const c in P.cd)P.cd[c]--;if(h.cd)P.cd[k]=h.cd;
+ let t=h.n+': ';
+ if(h.m){P.av=1;t+=golpe(P,E,h.m,{...h,res});if(res)t+=' O Eco já conhecia esse golpe.'}
+ else if(h.cura){const c=Math.round(P.mhp*h.cura);P.hp=Math.min(P.mhp,P.hp+c);flut(P,'+'+c,h.cor);faisca(P,h.cor,20);som(520,.3);t+=`+${c} de vida.`}
+ else t+='você se prepara.';
+ P.uso[k]=(P.uso[k]||0)+(E.eco?3:1);
+ dizer('Você',t);hud();await esp(850);if(E.hp<=0)return vencer();
+ if(E.eco&&E.fase===1&&E.hp<E.mhp/2){E.fase=2;E.atk+=4;tremor=18;som(60,.8,'sawtooth');dizer('O Eco','Não adianta. Tudo o que você sabe, eu guardo. O que você faria... sem isso?');hud();await esp(2200)}
+ await inimigo();
+}
+async function esquecer(){
+ if(ocupado)return;ocupado=true;travar();const k=fav();P.selo=k;P.bloq=false;P.uso={};
+ const d=Math.round(E.mhp*.25);E.hp=Math.max(0,E.hp-d);flut(E,d,'#fff');faisca(E,'#fff',70);tremor=20;som(880,.9);E.i=0;
+ dizer('Você',`${HAB[k].n} some das suas mãos. O Eco estende os braços para copiar... e não encontra nada.`);
+ hud();await esp(2300);E.hp<=0?vencer():turno();
+}
+async function inimigo(){
+ const [n,m,tp]=E.g[E.i++%E.g.length];let t=n+': ';
+ if(tp==='carga'){t+='algo grande vem no próximo turno!';faisca(E,E.cor,30);som(80,.5,'sawtooth')}
+ else if(tp==='cura'){const c=Math.round(E.mhp*m);E.hp=Math.min(E.mhp,E.hp+c);flut(E,'+'+c,'#7fe3a1');t+=`recupera ${c}.`}
+ else if(tp==='copia'){const h=HAB[fav()];t=`O Eco copia ${h.n}: `;
+  if(h.m){E.av=1;t+=golpe(E,P,Math.min(1.9,h.m),{cor:h.cor})}else{const c=Math.round(E.mhp*.08);E.hp=Math.min(E.mhp,E.hp+c);flut(E,'+'+c,h.cor);t+=`recupera ${c}.`}}
+ else{E.av=1;t+=golpe(E,P,m,{cor:E.cor})}
+ P.bloq=false;dizer(E.n,t);hud();await esp(850);P.hp<=0?perder():turno();
+}
+function vencer(){
+ som(660,.5);faisca(E,E.cor,80);P.xp+=E.xp;const x=E.xp;P.hp=Math.min(P.mhp,P.hp+Math.round(P.mhp*.35));const n=E.n;E.fora=1;hud();
+ if(!x)return dizer(n,'...então é assim que se perde.'),menu([{t:'Continuar',f:()=>ir(destino)}]);
+ dizer('Vitória',`${n} se rende. +${x} de XP.`);P.xp>=P.lv*20?subir():menu([{t:'Continuar',f:()=>ir(destino)}]);
+}
+function subir(){
+ P.xp-=P.lv*20;P.lv++;P.mhp+=14;P.atk+=3;P.def+=2;P.men+=2;P.hp=P.mhp;hud();
+ dizer(`Nível ${P.lv}!`,'+14 vida, +3 ataque, +2 defesa, +2 energia. Vida cheia. Escolha uma melhoria:');
+ menu(Object.keys(MELH).sort(()=>R()-.5).slice(0,3).map(k=>({t:MELH[k].n,d:MELH[k].d,f:()=>{MELH[k].f(P);P.hp=P.mhp;P.melh.push(k);P.xp>=P.lv*20?subir():ir(destino)}})));
+}
+function perder(){P.quedas++;som(70,.9,'sawtooth');const id=E.id;dizer('Você caiu','A lanterna pisca, mas não apaga. Você volta com +8 de vida máxima.');
+ menu([{t:'Levantar e tentar de novo',f:()=>{P.mhp+=8;P.hp=P.mhp;P.uso=P.ini.uso;lutar(id,destino)}}])}
+const travar=()=>[...$('ops').children].forEach(b=>b.disabled=true);
+
+/* ===== 5. RENDERIZAÇÃO E SOM ===== */
+const barra=(v,m,c)=>`<div class="bar"><i style="width:${Math.max(0,v/m*100)}%;background:${c}"></i></div>`;
+function hud(){
+ $('hj').innerHTML=`Nível ${P.lv}. Vida ${P.hp}/${P.mhp}${barra(P.hp,P.mhp,'#5fcf87')}Energia ${P.en}/${P.men}${barra(P.en,P.men,'#5b9dff')}XP ${P.xp}/${P.lv*20}`;
+ if(!E||E.fora)return $('hi').innerHTML='';const [n,,tp]=E.g[E.i%E.g.length];
+ $('hi').innerHTML=`${E.n}. Vida ${E.hp}/${E.mhp}${barra(E.hp,E.mhp,'#f0705f')}<span id="int">Próximo: ${tp==='copia'?'copiar '+HAB[fav()].n:n}</span>${E.eco&&P.uso[fav()]?`<br>Resiste a: ${HAB[fav()].n}`:''}`;
+}
+const g=$('cv').getContext('2d'),calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;let part=[],num=[],tremor=0;
+const pos=q=>q===P?[210,215]:[600,205];
+function flut(q,t,c){const[x,y]=pos(q);num.push({x,y:y-70,t,c,v:1})}
+function faisca(q,c,n){const[x,y]=pos(q);for(let i=0;i<n;i++)part.push({x,y,c,vx:(R()-.5)*9,vy:(R()-.7)*8,v:1})}
+let ac;function som(f,d,t='triangle'){try{ac??=new AudioContext();const o=ac.createOscillator(),a=ac.createGain();o.type=t;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f*.6,ac.currentTime+d);a.gain.setValueAtTime(.07,ac.currentTime);a.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(a).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}}
+const poli=(c,...p)=>{g.fillStyle=c;g.beginPath();p.forEach(([x,y])=>g.lineTo(x,y));g.fill()},
+ bola=(c,x,y,r,s=r)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,r,s,0,0,7);g.fill()};
+function heroi(manto,luz,t){
+ poli(manto,[-12,-38],[12,-38],[30,62],[-28,62]);bola('#e9b98f',2,-52,15);poli(manto,[-20,-48],[-2,-82],[18,-54]);
+ poli('#d9553f',[-14,-40],[14,-40],[12,-30],[-14,-30],[-38,-24+Math.sin(t/250)*5]);
+ g.strokeStyle='#6b4a2f';g.lineWidth=5;g.beginPath();g.moveTo(10,-18);g.lineTo(42,-26);g.stroke();
+ const a=g.createRadialGradient(44,-8,2,44,-8,75);a.addColorStop(0,luz);a.addColorStop(1,'#0000');g.fillStyle=a;g.fillRect(-35,-90,160,160);bola(luz,44,-10,9,12)}
+const FORMA={
+ fera(c,t){poli(c,[-60,20],[-20,-12],[40,-8],[96,-58],[74,24],[50,60],[36,28],[-18,30],[-28,60],[-40,28]);poli('#fff8',[-60,20],[-20,-12],[-8,18]);poli(c,[-34,-2],[-26,-40],[-10,-8]);bola('#12202c',-32,8,4)},
+ asa(c,t){const a=Math.sin(t/130)*22;poli(c,[0,-8],[-86,-62+a],[-62,34],[0,18]);poli(c,[0,-8],[86,-62+a],[62,34],[0,18]);bola('#2c2148',0,6,14,40);bola('#ffd65c',-6,-20,4);bola('#ffd65c',6,-20,4)},
+ sino(c,t){g.rotate(Math.sin(t/400)*.08);poli(c,[-26,-74],[26,-74],[46,20],[72,46],[-72,46],[-46,20]);bola('#8a5a1e',0,52,15);bola('#33210c',-16,-22,6,9);bola('#33210c',16,-22,6,9);g.fillStyle='#8a5a1e';g.fillRect(-46,12,92,7)},
+ torre(c,t){poli(c,[-34,-38],[34,-38],[24,30],[30,64],[-30,64],[-24,30]);poli('#6f8099',[-20,-86],[20,-86],[24,-42],[-24,-42]);bola('#ff8a5c',-8,-64,5,3);bola('#ff8a5c',8,-64,5,3);poli('#dfe8f5',[-44,-10],[-104,-74],[-98,-82],[-36,-20])},
+ eco(c,t){g.scale(-1.25,1.25);for(let i=2;i>=0;i--){g.save();g.globalAlpha=i?.2:1;g.translate(-i*12*Math.sin(t/300),0);heroi('#3a1f45',c,t);g.restore()}}};
+function quadro(t){
+ if(calmo)tremor=0;g.save();g.translate((R()-.5)*tremor,(R()-.5)*tremor);tremor*=.88;
+ const s=g.createLinearGradient(0,0,0,340);s.addColorStop(0,CEU[cena][0]);s.addColorStop(1,CEU[cena][1]);g.fillStyle=s;g.fillRect(-20,-20,860,380);
+ for(let i=0;i<9;i++){const x=i*105+(i%2)*20,y=Math.sin(t/900+i)*(cena===1?10:3);
+  if(cena===0){g.fillStyle='#0f3440aa';g.fillRect(x+18,170+i%3*20,4,130);poli('#8fe6dd66',[x+20,120+i%3*20+y],[x+44,150+i%3*20],[x+20,190+i%3*20],[x-4,150+i%3*20])}
+  else if(cena===1){g.fillStyle='#0c1f3d99';g.fillRect(x,30,70,260);g.fillStyle=['#c9705e','#d6b066','#6aa89a'][i%3];g.fillRect(x+10,60+i%4*42+y,34,10);g.fillRect(x+14,72+i%4*42+y,28,8)}
+  else{poli('#1b0f2ccc',[x-20,300],[x+10,90+i%3*40],[x+30,60+i%3*40],[x+60,300]);bola('#ffd9a8',x,30+i*37%90,1.5)}}
+ g.fillStyle='#0d1420';g.fillRect(-20,276,860,90);
+ const dx=q=>{q.av=(q.av||0)*.88;return q.av*110};
+ g.save();g.translate(210+dx(P),215+Math.sin(t/420)*2);if(P.hp<=0)g.rotate(-1.3);heroi('#2f6f73','#ffd65c',t);if(P.bloq){g.strokeStyle='#8ab8ff';g.lineWidth=3;g.beginPath();g.arc(5,-10,80,0,7);g.stroke()}g.restore();
+ if(E&&!E.fora){g.save();g.translate(600-dx(E),208+Math.sin(t/500)*4);if(E.boss&&!E.eco)g.scale(1.3,1.3);FORMA[E.forma](E.cor,t);g.restore()}
+ part=part.filter(p=>(p.v-=.025)>0);for(const p of part){p.x+=p.vx;p.y+=p.vy;p.vy+=.25;g.globalAlpha=p.v;g.fillStyle=p.c;g.fillRect(p.x,p.y,5,5)}
+ num=num.filter(p=>(p.v-=.014)>0);g.textAlign='center';g.font='bold 26px Georgia';for(const p of num){p.y-=.7;g.globalAlpha=Math.min(1,p.v*2);g.lineWidth=5;g.strokeStyle='#0d1420';g.strokeText(p.t,p.x,p.y);g.fillStyle=p.c;g.fillText(p.t,p.x,p.y)}
+ g.globalAlpha=1;g.restore();requestAnimationFrame(quadro)}
+ir('novo');requestAnimationFrame(quadro);
+</script></body></html>
