@@ -213,3 +213,28 @@ a{color:inherit}
   .valores{grid-template-columns:1fr 1fr}
   .quadro figcaption{font-size:.85rem;padding:2px 7px}
 }
+
+/* Menu de jogos e páginas da franquia; sem interferir no jogo em tela cheia. */
+.menu-jogos-toggle{display:none}
+.menu-jogos{display:flex;flex-direction:column;gap:12px;padding:24px 18px;background:#05070d;color:#fff}
+.menu-jogos a{font-weight:650;text-decoration:none;padding:10px 12px;border:2px solid #56637b;border-radius:3px;line-height:1.25;overflow-wrap:anywhere}
+.menu-jogos a:hover,.menu-jogos a[aria-current=page]{background:#16d977;border-color:#16d977;color:#05070d}
+.menu-jogos a:focus-visible{outline:3px solid #fff}
+.menu-jogos strong{margin-top:12px;color:#b9ffd9}
+.menu-marca{display:flex;align-items:center;gap:12px;font-family:var(--titulo);font-weight:700;font-size:1.25rem;line-height:1.1}
+.gmkb-com-menu .topo nav{display:none}
+.cartaz-jogar{margin-top:16px}
+.gmkb-com-menu .dupla{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gmkb-com-menu .dupla.so{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gmkb-com-menu .cartaz .texto{padding-bottom:220px}
+.gmkb-com-menu .cartaz .arte img{bottom:-180px;width:330px}
+.jogo-pagina{background:var(--azul-claro)}
+.jogo-pagina-grid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:center;gap:30px}
+.jogo-pagina h1{font-size:clamp(2.2rem,5.6vw,5rem);margin:20px 0}
+.jogo-pagina p{margin:0 0 14px}
+.jogo-pagina .botoes{margin:28px 0}
+.jogo-aru img{max-height:520px;width:auto;margin:auto;object-fit:contain}
+@media (min-width:1051px){.gmkb-com-menu{padding-left:236px}.menu-jogos{position:fixed;left:0;top:0;bottom:0;width:236px;z-index:20;overflow:auto;border-right:5px solid var(--verde)}}
+@media (max-width:1050px){.menu-jogos-toggle{display:block;width:100%;padding:12px 18px;background:#05070d;color:#fff;border:0;font:700 1rem var(--titulo);text-align:left;cursor:pointer}.menu-jogos{display:none;padding:12px 18px}.menu-jogos.aberto{display:flex}.menu-marca{display:none}}
+@media(max-width:820px){.gmkb-com-menu .dupla,.gmkb-com-menu .dupla.so,.jogo-pagina-grid{grid-template-columns:minmax(0,1fr)}.jogo-aru img{max-height:280px}}
+@media(max-width:520px){.gmkb-com-menu .cartaz .texto{padding-bottom:300px}.gmkb-com-menu .cartaz .arte img{bottom:-110px;width:330px}}
