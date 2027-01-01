@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>GMKB Gaming</title>
-<meta name="description" content="Os jogos da GMKB, feitos por Moaquyno, Robespierre, Grande Homem e muito mais gente. Jogue Terra do Caramelo de graça no navegador.">
+<meta name="description" content="Explore Terra do Caramelo e Crônicas de Candeia. Jogos da GMKB no navegador.">
 <meta name="theme-color" content="#1540ff">
 <link rel="icon" type="image/png" href="/img/icone.png">
 <link rel="apple-touch-icon" href="/img/icone.png">
@@ -12,20 +12,21 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GMKB Gaming">
 <meta property="og:title" content="GMKB Gaming">
-<meta property="og:description" content="Jogos brasileiros para jogar no navegador. O primeiro é Terra do Caramelo.">
+<meta property="og:description" content="Jogos brasileiros para jogar no navegador: Terra do Caramelo e Crônicas de Candeia.">
 <meta property="og:url" content="https://moaquyno.github.io/">
 <meta property="og:image" content="https://moaquyno.github.io/img/capa.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://moaquyno.github.io/">
 <link rel="preload" as="image" href="/img/aru-feliz.webp">
 </head>
-<body>
+<body class="gmkb-com-menu">
 <a class="pula" href="#jogos">Pular para os jogos</a>
 <header class="topo">
   <a class="marca" href="/"><img src="/img/icone.png" alt="" width="46" height="46">GMKB Gaming</a>
   <nav aria-label="Seções do site"><a href="/#jogos">Jogos</a><a href="/#aru">Aru</a><a href="/#criadores">Criadores</a><a href="/#apoie">Apoie</a></nav>
   <a class="botao peca menor" href="/jogos/terra-do-caramelo/">Jogar agora</a>
 </header>
+<button class="menu-jogos-toggle" type="button" aria-expanded="false" aria-controls="menu-jogos">☰ Menu GMKB</button><nav class="menu-jogos" id="menu-jogos" aria-label="Menu lateral GMKB"><div class="menu-marca"><img src="/img/icone.png" alt="" width="38" height="38"><span>GMKB<br>Gaming</span></div><strong>Biblioteca de jogos</strong><a href="/#jogos">Todos os jogos</a><a href="/jogos/terra-do-caramelo/">Terra do Caramelo</a><a href="/jogos/candeia-meio-dia/">O Meio-Dia sem Fim</a><a href="/jogos/candeia-chama-partida/">A Chama Partida</a><a href="/#aru">Aru, o mascote</a><a href="/#criadores">Criadores</a><a href="/#apoie">Apoie a GMKB</a></nav>
 <main>
 <section class="faixa abre degrau" id="inicio">
   <div class="pontos"></div>
@@ -69,8 +70,12 @@
     </article>
     <div class="dupla">
       <article class="cartaz peca candeia" data-tipo="serio">
-        <div class="texto"><span class="selo preto">Em produção</span><h3>Crônicas de Candeia</h3><p class="sub">A Chama Trina</p><p>Aventura do Aru, o lobo-guará que carrega a Lanterna do Eco e passa de um mundo para o outro.</p></div>
-        <div class="arte"><img src="/img/aru-susto.webp" width="960" height="1150" loading="lazy" alt="Aru assustado segurando a Lanterna do Eco"></div>
+        <div class="texto"><span class="selo preto">Jogar</span><h3>Crônicas de Candeia</h3><p class="sub">O Meio-Dia sem Fim</p><p>Aventura de fantasia em que Aru explora Candeia com a Lanterna do Eco.</p><a class="botao peca menor cartaz-jogar" href="/jogos/candeia-meio-dia/">Conhecer e jogar</a></div>
+        <div class="arte"><img src="/img/aru-feliz.webp" width="960" height="1150" loading="lazy" alt="Aru com a Lanterna do Eco"></div>
+      </article>
+      <article class="cartaz peca candeia" data-tipo="serio">
+        <div class="texto"><span class="selo preto">Jogar</span><h3>Crônicas de Candeia</h3><p class="sub">A Chama Partida</p><p>Duas aventuras de Candeia em um jogo: O Mundo Partido e O Véu do Crepúsculo.</p><a class="botao peca menor cartaz-jogar" href="/jogos/candeia-chama-partida/">Conhecer e jogar</a></div>
+        <div class="arte"><img src="/img/aru-susto.webp" width="960" height="1150" loading="lazy" alt="Aru com a Lanterna do Eco"></div>
       </article>
       <article class="cartaz peca zoeira" data-tipo="zoeira">
         <div class="texto"><span class="selo preto">Em breve</span><h3>Prateleira da zoeira</h3><p>O primeiro jogo de brincadeira da GMKB vai aparecer aqui.</p></div>
@@ -114,5 +119,6 @@
 <footer class="pe"><div class="miolo"><span>GMKB Gaming, 2026</span><a href="/privacidade.html">Privacidade</a><a href="https://github.com/Moaquyno/moaquyno.github.io/issues">Falar com a GMKB</a></div></footer>
 <script src="/config.js"></script>
 <script src="/site.js"></script>
+<script src="/menu.js"></script>
 </body>
 </html>
